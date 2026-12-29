@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" href="img/favicon.svg">
+    <title>Arcade Neon</title>
+    <meta name="description" content="Sete jogos clássicos de arcade refeitos em JavaScript e Canvas, para jogar no navegador.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;700&display=swap">
+    <link rel="stylesheet" href="css/menu.css">
+</head>
+<body>
+    <header>
+        <h1>ARCADE NEON</h1>
+        <p>Sete clássicos em JavaScript e Canvas. Escolha um e jogue, no teclado ou no celular.</p>
+    </header>
+    <main>
+        <ul class="jogos">
+            <li>
+                <a class="card" href="jogos/neon-assault.html" style="--cor: #ff4d88">
+                    <img src="img/neon-assault.png" alt="Tela do jogo Neon Assault" loading="lazy">
+                    <div class="info">
+                        <h2>Neon Assault</h2>
+                        <p>Tiro e plataforma em dois setores, com mira em 8 direções e 4 armas.</p>
+                        <p class="controles">Setas ou WASD, Z pula, X atira</p>
+                        <p class="recorde" data-recorde="neon_assault_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/tank-1990.html" style="--cor: #00e5ff">
+                    <img src="img/tank-1990.png" alt="Tela do jogo Tank 1990" loading="lazy">
+                    <div class="info">
+                        <h2>Tank 1990</h2>
+                        <p>Proteja a base em 5 fases e pegue os power-ups dos tanques piscantes.</p>
+                        <p class="controles">Setas ou WASD, Espaço atira</p>
+                        <p class="recorde" data-recorde="tank_1990_neon_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/bomberman.html" style="--cor: #ffb300">
+                    <img src="img/bomberman.png" alt="Tela do jogo Bomberman" loading="lazy">
+                    <div class="info">
+                        <h2>Bomberman</h2>
+                        <p>Abra caminho com bombas, elimine os inimigos e passe por 10 fases.</p>
+                        <p class="controles">Setas ou WASD, Espaço solta a bomba</p>
+                        <p class="recorde" data-recorde="bomberman_neon_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/pac-man.html" style="--cor: #ffee00">
+                    <img src="img/pac-man.png" alt="Tela do jogo Pac-Man" loading="lazy">
+                    <div class="info">
+                        <h2>Pac-Man</h2>
+                        <p>Limpe o labirinto e fuja dos fantasmas.</p>
+                        <p class="controles">Setas ou WASD</p>
+                        <p class="recorde" data-recorde="pacman_neon_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/tetris.html" style="--cor: #c77dff">
+                    <img src="img/tetris.png" alt="Tela do jogo Tetris" loading="lazy">
+                    <div class="info">
+                        <h2>Tetris</h2>
+                        <p>Complete linhas, guarde peças e use a queda rápida.</p>
+                        <p class="controles">Setas ou WASD, Espaço derruba, C guarda</p>
+                        <p class="recorde" data-recorde="tetris_neon_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/space-invaders.html" style="--cor: #00ff88">
+                    <img src="img/space-invaders.png" alt="Tela do jogo Space Invaders" loading="lazy">
+                    <div class="info">
+                        <h2>Space Invaders</h2>
+                        <p>Segure ondas de invasores protegido por escudos destrutíveis.</p>
+                        <p class="controles">Setas ou A/D, Espaço atira</p>
+                        <p class="recorde" data-recorde="space_invaders_neon_highscore"></p>
+                    </div>
+                </a>
+            </li>
+            <li>
+                <a class="card" href="jogos/snake.html" style="--cor: #00ffcc">
+                    <img src="img/snake.png" alt="Tela do jogo Snake" loading="lazy">
+                    <div class="info">
+                        <h2>Snake</h2>
+                        <p>Coma, cresça e não bata.</p>
+                        <p class="controles">Setas ou WASD, Espaço pausa</p>
+                        <p class="recorde" data-recorde="snake_high_score"></p>
+                    </div>
+                </a>
+            </li>
+        </ul>
+    </main>
+    <footer>
+        <p>Projeto de estudo de Vinicius Arruda, sem vínculo com as marcas dos jogos originais.</p>
+    </footer>
+    <script src="js/menu.js"></script>
+</body>
+</html>

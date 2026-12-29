@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="icon" href="../img/favicon.svg">
+    <title>Space Invaders Neon</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap');
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #090d16;
+            color: #f3f4f6;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        .arcade-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Efeitos Neon */
+        .neon-box {
+            box-shadow: 0 0 18px rgba(0, 255, 136, 0.25), inset 0 0 15px rgba(0, 255, 136, 0.08);
+            border: 2px solid #00ff88;
+        }
+
+        .neon-text-green {
+            text-shadow: 0 0 8px rgba(0, 255, 136, 0.8), 0 0 18px rgba(0, 255, 136, 0.4);
+        }
+
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.8), 0 0 18px rgba(255, 0, 85, 0.4);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.8), 0 0 18px rgba(0, 229, 255, 0.4);
+        }
+
+        .neon-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 0 12px rgba(0, 255, 136, 0.4);
+        }
+
+        .neon-button:hover:not(:disabled) {
+            box-shadow: 0 0 22px rgba(0, 255, 136, 0.85);
+            transform: translateY(-2px);
+        }
+
+        .neon-button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Container Responsivo do Canvas */
+        .game-container {
+            position: relative;
+            width: 100%;
+            max-width: 540px;
+            aspect-ratio: 4 / 4.3;
+        }
+
+        #gameCanvas {
+            background-color: #090d16;
+            border-radius: 10px;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Botões Táteis Mobile */
+        .touch-btn {
+            background: rgba(15, 23, 42, 0.75);
+            border: 1.5px solid rgba(0, 255, 136, 0.4);
+            backdrop-filter: blur(4px);
+            transition: all 0.1s;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.15);
+        }
+
+        .touch-btn:active, .touch-btn.active {
+            background: rgba(0, 255, 136, 0.3);
+            border-color: #00ff88;
+            transform: scale(0.96);
+        }
+
+        .fire-btn {
+            background: rgba(255, 0, 85, 0.2);
+            border: 1.5px solid rgba(255, 0, 85, 0.6);
+            box-shadow: 0 0 12px rgba(255, 0, 85, 0.25);
+        }
+
+        .fire-btn:active, .fire-btn.active {
+            background: rgba(255, 0, 85, 0.45);
+            border-color: #ff0055;
+            transform: scale(0.96);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-3 sm:p-5 bg-[#090d16]">
+    <a href="../index.html" style="align-self:flex-start;margin:0 auto 6px 0;color:#9ca3af;font-size:14px;text-decoration:none">&larr; Todos os jogos</a>
+
+    <!-- Cabeçalho e Placar -->
+    <header class="w-full max-w-[540px] flex flex-col items-center mb-2">
+        <h1 class="arcade-font text-xl sm:text-2xl md:text-3xl text-[#00ff88] mb-3 neon-text-green text-center tracking-wider">
+            SPACE INVADERS
+        </h1>
+        
+        <div class="w-full grid grid-cols-3 gap-2 bg-slate-900/85 p-2.5 sm:p-3 rounded-xl border border-slate-800">
+            <div class="flex flex-col items-center border-r border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 font-bold">Pontos</span>
+                <span id="currentScore" class="arcade-font text-sm sm:text-lg text-yellow-400 mt-0.5">0</span>
+            </div>
+            <div class="flex flex-col items-center border-r border-slate-800">
+                <span class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 font-bold">Recorde</span>
+                <span id="highScore" class="arcade-font text-sm sm:text-lg text-[#00e5ff] mt-0.5">0</span>
+            </div>
+            <div class="flex flex-col items-center">
+                <span class="text-[10px] sm:text-xs uppercase tracking-widest text-slate-400 font-bold">Vidas</span>
+                <div id="livesDisplay" class="flex items-center gap-1.5 mt-1 text-[#00ff88] text-sm sm:text-base">
+                    <!-- Ícones de vidas inseridos via JS -->
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Área Principal do Jogo -->
+    <main class="w-full max-w-[540px] flex flex-col items-center relative">
+        <div class="game-container neon-box rounded-xl overflow-hidden">
+            <canvas id="gameCanvas" width="600" height="645"></canvas>
+
+            <!-- Overlay para Início / Pausa / Transição de Onda / Game Over -->
+            <div id="gameOverlay" class="absolute inset-0 bg-[#090d16]/90 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-10 transition-opacity duration-300">
+                <div class="mb-3 flex gap-3 text-2xl">
+                    <span class="text-[#ff0055] neon-text-pink"><i class="fa-solid fa-bug"></i></span>
+                    <span class="text-[#00e5ff] neon-text-cyan"><i class="fa-solid fa-ghost"></i></span>
+                    <span class="text-[#facc15]"><i class="fa-solid fa-robot"></i></span>
+                </div>
+                <h2 id="overlayTitle" class="arcade-font text-xl sm:text-2xl text-[#00ff88] mb-3 neon-text-green leading-relaxed">
+                    DEFENDA A TERRA
+                </h2>
+                <p id="overlaySubtitle" class="text-slate-300 text-sm sm:text-base mb-6 max-w-xs leading-relaxed">
+                    Destrua a frota alienígena antes que invadam a base! Use <strong>Setas / A-D</strong> para mover e <strong>Espaço</strong> para atirar.
+                </p>
+                <button id="startBtn" class="neon-button arcade-font text-xs sm:text-sm bg-[#00ff88] hover:bg-emerald-300 text-slate-950 font-bold py-3.5 px-6 rounded-lg mb-4 flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-play"></i> INICIAR MISSÃO
+                </button>
+                <button id="soundToggle" class="text-slate-400 hover:text-[#00ff88] text-sm flex items-center gap-2 transition-colors cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i> Som: <span id="soundStatus">LIGADO</span>
+                </button>
+            </div>
+
+            <!-- Banner Flutuante de Onda -->
+            <div id="waveBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-300 z-10">
+                <div class="bg-slate-950/85 border-2 border-[#00e5ff] px-6 py-4 rounded-xl shadow-[0_0_25px_rgba(0,229,255,0.5)] text-center">
+                    <p class="text-xs uppercase tracking-widest text-[#00e5ff] font-bold mb-1">Preparar</p>
+                    <h3 id="waveBannerText" class="arcade-font text-lg sm:text-xl text-white neon-text-cyan">ONDA 1</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Ferramentas Inferior -->
+        <div class="w-full flex justify-between items-center mt-2.5 px-1">
+            <div class="flex gap-2">
+                <button id="pauseBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 flex items-center gap-1.5 transition disabled:opacity-40 cursor-pointer" disabled>
+                    <i class="fa-solid fa-pause"></i> Pausar
+                </button>
+                <button id="restartBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i> Reiniciar
+                </button>
+            </div>
+            <div class="flex items-center gap-3 text-xs sm:text-sm font-semibold">
+                <span class="text-slate-400">Onda: <span id="waveDisplay" class="text-[#00e5ff] font-bold">1</span></span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Controles Táteis para Dispositivos Móveis -->
+    <div class="w-full max-w-[540px] my-3 md:hidden px-1">
+        <div class="flex items-center justify-between gap-4">
+            <!-- Direcionais Esquerda / Direita -->
+            <div class="flex gap-3">
+                <button id="btnLeft" aria-label="Mover para Esquerda" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-xl flex items-center justify-center text-[#00ff88] text-2xl">
+                    <i class="fa-solid fa-caret-left"></i>
+                </button>
+                <button id="btnRight" aria-label="Mover para Direita" class="touch-btn w-16 h-14 sm:w-20 sm:h-16 rounded-xl flex items-center justify-center text-[#00ff88] text-2xl">
+                    <i class="fa-solid fa-caret-right"></i>
+                </button>
+            </div>
+
+            <!-- Botão de Disparo -->
+            <button id="btnFire" aria-label="Atirar" class="fire-btn flex-1 max-w-[160px] h-14 sm:h-16 rounded-xl flex items-center justify-center gap-2 text-[#ff0055] font-bold arcade-font text-xs sm:text-sm">
+                <i class="fa-solid fa-crosshairs text-lg"></i> ATIRAR
+            </button>
+        </div>
+    </div>
+
+    <!-- Rodapé de Instruções -->
+    <footer class="w-full max-w-[540px] text-center text-slate-500 text-xs mt-1 mb-1">
+        <p class="hidden md:block">Controles: Setas ou A / D para mover | Espaço para atirar | P para pausar</p>
+        <p class="md:hidden">Use os botões acima para pilotar e disparar o laser</p>
+    </footer>
+
+    <!-- Lógica Completa do Jogo -->
+    <script>
+        // ==========================================
+        // CONFIGURAÇÃO DO CANVAS E ELEMENTOS DE UI
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        const currentScoreEl = document.getElementById('currentScore');
+        const highScoreEl = document.getElementById('highScore');
+        const livesDisplayEl = document.getElementById('livesDisplay');
+        const waveDisplayEl = document.getElementById('waveDisplay');
+        const overlay = document.getElementById('gameOverlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlaySubtitle = document.getElementById('overlaySubtitle');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundStatus = document.getElementById('soundStatus');
+        const waveBanner = document.getElementById('waveBanner');
+        const waveBannerText = document.getElementById('waveBannerText');
+
+        // ==========================================
+        // SINTETIZADOR DE ÁUDIO (WEB AUDIO API)
+        // ==========================================
+        class SoundFX {
+            constructor() {
+                this.ctx = null;
+                this.stepNoteIndex = 0;
+                this.stepNotes = [110, 98, 87.31, 82.41]; // Notas graves clássicas de marcha
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            playLaser() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(880, now);
+                osc.frequency.exponentialRampToValueAtTime(180, now + 0.12);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.12);
+            }
+
+            playAlienLaser() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(320, now);
+                osc.frequency.linearRampToValueAtTime(120, now + 0.15);
+                gain.gain.setValueAtTime(0.1, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.15);
+            }
+
+            playExplosion(isBig = false) {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const duration = isBig ? 0.45 : 0.2;
+                const bufferSize = this.ctx.sampleRate * duration;
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = Math.random() * 2 - 1;
+                }
+
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(isBig ? 600 : 1000, now);
+                filter.frequency.exponentialRampToValueAtTime(60, now + duration);
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(isBig ? 0.35 : 0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                noise.connect(filter);
+                filter.connect(gain);
+                gain.connect(this.ctx.destination);
+
+                noise.start(now);
+                noise.stop(now + duration);
+            }
+
+            playMarch() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(this.stepNotes[this.stepNoteIndex], now);
+                this.stepNoteIndex = (this.stepNoteIndex + 1) % this.stepNotes.length;
+
+                gain.gain.setValueAtTime(0.12, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.08);
+            }
+
+            playWaveClear() {
+                if (!soundEnabled || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.50];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.09;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.18);
+                });
+            }
+
+            playGameOver() {
+                if (!soundEnabled || !this.ctx) return;
+                const notes = [330, 293.66, 261.63, 196];
+                notes.forEach((freq, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.16;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.25);
+                });
+            }
+        }
+
+        const sounds = new SoundFX();
+
+        // ==========================================
+        // MATRIZES DE PIXEL ART DOS INVASORES (2 FRAMES)
+        // ==========================================
+        const ALIEN_SPRITES = {
+            // Tipo 1: Topo (Lula Neon - Rosa/Magenta) - 30 pts
+            top: [
+                [
+                    [0,0,0,1,1,0,0,0],
+                    [0,0,1,1,1,1,0,0],
+                    [0,1,1,1,1,1,1,0],
+                    [1,1,0,1,1,0,1,1],
+                    [1,1,1,1,1,1,1,1],
+                    [0,0,1,0,0,1,0,0],
+                    [0,1,0,1,1,0,1,0],
+                    [1,0,1,0,0,1,0,1]
+                ],
+                [
+                    [0,0,0,1,1,0,0,0],
+                    [0,0,1,1,1,1,0,0],
+                    [0,1,1,1,1,1,1,0],
+                    [1,1,0,1,1,0,1,1],
+                    [1,1,1,1,1,1,1,1],
+                    [0,1,0,1,1,0,1,0],
+                    [1,0,0,0,0,0,0,1],
+                    [0,1,0,0,0,0,1,0]
+                ]
+            ],
+            // Tipo 2: Meio (Caranguejo Neon - Ciano) - 20 pts
+            mid: [
+                [
+                    [0,0,1,0,0,0,0,0,1,0,0],
+                    [0,0,0,1,0,0,0,1,0,0,0],
+                    [0,0,1,1,1,1,1,1,1,0,0],
+                    [0,1,1,0,1,1,1,0,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1,1],
+                    [1,0,1,1,1,1,1,1,1,0,1],
+                    [1,0,1,0,0,0,0,0,1,0,1],
+                    [0,0,0,1,1,0,1,1,0,0,0]
+                ],
+                [
+                    [0,0,1,0,0,0,0,0,1,0,0],
+                    [1,0,0,1,0,0,0,1,0,0,1],
+                    [1,0,1,1,1,1,1,1,1,0,1],
+                    [1,1,1,0,1,1,1,0,1,1,1],
+                    [1,1,1,1,1,1,1,1,1,1,1],
+                    [0,1,1,1,1,1,1,1,1,1,0],
+                    [0,0,1,0,0,0,0,0,1,0,0],
+                    [0,1,0,0,0,0,0,0,0,1,0]
+                ]
+            ],
+            // Tipo 3: Base (Polvo Neon - Amarelo/Roxo) - 10 pts
+            bot: [
+                [
+                    [0,0,0,0,1,1,1,1,0,0,0,0],
+                    [0,1,1,1,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,1,1,0,0,1,1,0,0,1,1,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1],
+                    [0,0,0,1,1,0,0,1,1,0,0,0],
+                    [0,0,1,1,0,1,1,0,1,1,0,0],
+                    [1,1,0,0,0,0,0,0,0,0,1,1]
+                ],
+                [
+                    [0,0,0,0,1,1,1,1,0,0,0,0],
+                    [0,1,1,1,1,1,1,1,1,1,1,0],
+                    [1,1,1,1,1,1,1,1,1,1,1,1],
+                    [1,1,1,0,0,1,1,0,0,1,1,1],
+                    [1,1,1,1,1,1,1,1,1,1,1,1],
+                    [0,0,1,1,0,0,0,0,1,1,0,0],
+                    [0,1,1,0,1,1,1,1,0,1,1,0],
+                    [0,0,1,1,0,0,0,0,1,1,0,0]
+                ]
+            ]
+        };
+
+        // ==========================================
+        // VARIÁVEIS DE ESTADO DO JOGO
+        // ==========================================
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('space_invaders_neon_highscore')) || 0;
+        let lives = 3;
+        let wave = 1;
+        let isRunning = false;
+        let isPaused = false;
+        let soundEnabled = true;
+        let confirmResetPending = false;
+
+        // Jogador
+        const player = {
+            width: 44,
+            height: 24,
+            x: canvas.width / 2 - 22,
+            y: canvas.height - 46,
+            speed: 5.5,
+            cooldown: 0,
+            maxCooldown: 22,
+            invulnerableTimer: 0
+        };
+
+        // Entidades
+        let playerBullets = [];
+        let alienBullets = [];
+        let aliens = [];
+        let shields = [];
+        let particles = [];
+        let stars = [];
+
+        // Controle da Frota Alienígena
+        let alienDirection = 1;
+        let alienMoveTimer = 0;
+        let alienMoveInterval = 38;
+        let alienAnimFrame = 0;
+        let alienShootTimer = 0;
+
+        // Controles de Entrada
+        const keys = {
+            left: false,
+            right: false,
+            fire: false
+        };
+
+        // ==========================================
+        // INICIALIZAÇÃO DE ESTRELAS DE FUNDO
+        // ==========================================
+        function initStars() {
+            stars = [];
+            for (let i = 0; i < 45; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 1.8 + 0.5,
+                    speed: Math.random() * 0.4 + 0.1,
+                    alpha: Math.random() * 0.6 + 0.2
+                });
+            }
+        }
+
+        // ==========================================
+        // ESCUDOS DESTRUTÍVEIS
+        // ==========================================
+        function initShields() {
+            shields = [];
+            const shieldCount = 4;
+            const blockSize = 6;
+            const cols = 11;
+            const rows = 7;
+            const shieldWidth = cols * blockSize;
+            const totalSpacing = canvas.width - (shieldCount * shieldWidth);
+            const gap = totalSpacing / (shieldCount + 1);
+            const startY = canvas.height - 125;
+
+            // Formato clássico do bunker
+            const shape = [
+                [0,0,1,1,1,1,1,1,1,0,0],
+                [0,1,1,1,1,1,1,1,1,1,0],
+                [1,1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,1,1,1,1,1,1,1],
+                [1,1,1,1,0,0,0,1,1,1,1],
+                [1,1,1,0,0,0,0,0,1,1,1],
+                [1,1,1,0,0,0,0,0,1,1,1]
+            ];
+
+            for (let s = 0; s < shieldCount; s++) {
+                const startX = gap + s * (shieldWidth + gap);
+                for (let r = 0; r < rows; r++) {
+                    for (let c = 0; c < cols; c++) {
+                        if (shape[r][c] === 1) {
+                            shields.push({
+                                x: startX + c * blockSize,
+                                y: startY + r * blockSize,
+                                w: blockSize,
+                                h: blockSize,
+                                hp: 2
+                            });
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==========================================
+        // FORMAÇÃO DA ONDA DE INVASORES
+        // ==========================================
+        function initAliens() {
+            aliens = [];
+            const rows = 5;
+            const cols = 10;
+            const spacingX = 48;
+            const spacingY = 38;
+            const startX = (canvas.width - (cols - 1) * spacingX) / 2;
+            const startY = 65 + Math.min((wave - 1) * 10, 50);
+
+            for (let r = 0; r < rows; r++) {
+                let type, color, points, width;
+                if (r === 0) {
+                    type = 'top';
+                    color = '#ff0055'; // Rosa/Magenta Neon
+                    points = 30;
+                    width = 28;
+                } else if (r === 1 || r === 2) {
+                    type = 'mid';
+                    color = '#00e5ff'; // Ciano Neon
+                    points = 20;
+                    width = 33;
+                } else {
+                    type = 'bot';
+                    color = r === 3 ? '#facc15' : '#c084fc'; // Amarelo e Roxo Neon
+                    points = 10;
+                    width = 36;
+                }
+
+                for (let c = 0; c < cols; c++) {
+                    aliens.push({
+                        x: startX + c * spacingX - width / 2,
+                        y: startY + r * spacingY,
+                        width: width,
+                        height: 24,
+                        type: type,
+                        color: color,
+                        points: points,
+                        alive: true
+                    });
+                }
+            }
+
+            alienDirection = 1;
+            alienMoveTimer = 0;
+            alienMoveInterval = Math.max(10, 38 - (wave - 1) * 4);
+        }
+
+        // ==========================================
+        // PARTÍCULAS DE EXPLOSÃO
+        // ==========================================
+        function createExplosion(x, y, color, count = 16) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = Math.random() * 4 + 1;
+                particles.push({
+                    x: x,
+                    y: y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: Math.random() * 3.5 + 1.5,
+                    color: color,
+                    life: 1.0,
+                    decay: Math.random() * 0.03 + 0.02
+                });
+            }
+        }
+
+        // ==========================================
+        // ATUALIZAÇÃO DE UI (PLACAR E VIDAS)
+        // ==========================================
+        function updateUI() {
+            currentScoreEl.textContent = score;
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('space_invaders_neon_highscore', highScore);
+            }
+            highScoreEl.textContent = highScore;
+            waveDisplayEl.textContent = wave;
+
+            livesDisplayEl.innerHTML = '';
+            for (let i = 0; i < Math.max(0, lives); i++) {
+                const icon = document.createElement('i');
+                icon.className = 'fa-solid fa-shuttle-space -rotate-90 drop-shadow-[0_0_5px_rgba(0,255,136,0.8)]';
+                livesDisplayEl.appendChild(icon);
+            }
+        }
+
+        function showWaveBanner(waveNum) {
+            waveBannerText.textContent = `ONDA ${waveNum}`;
+            waveBanner.classList.remove('opacity-0');
+            setTimeout(() => {
+                waveBanner.classList.add('opacity-0');
+            }, 1400);
+        }
+
+        // ==========================================
+        // CONTROLE DE FLUXO DO JOGO
+        // ==========================================
+        function startGame() {
+            sounds.init();
+            score = 0;
+            lives = 3;
+            wave = 1;
+            player.x = canvas.width / 2 - player.width / 2;
+            player.invulnerableTimer = 0;
+            playerBullets = [];
+            alienBullets = [];
+            particles = [];
+
+            initShields();
+            initAliens();
+            updateUI();
+
+            isRunning = true;
+            isPaused = false;
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            pauseBtn.disabled = false;
+            pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+
+            showWaveBanner(wave);
+        }
+
+        function nextWave() {
+            wave++;
+            playerBullets = [];
+            alienBullets = [];
+            initAliens();
+            updateUI();
+            sounds.playWaveClear();
+            showWaveBanner(wave);
+        }
+
+        function togglePause() {
+            if (!isRunning) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                overlayTitle.textContent = "PAUSADO";
+                overlayTitle.className = "arcade-font text-xl sm:text-2xl text-yellow-400 mb-3";
+                overlaySubtitle.textContent = "Pressione P ou clique em Continuar para voltar à batalha.";
+                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> CONTINUAR';
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                pauseBtn.innerHTML = '<i class="fa-solid fa-play"></i> Continuar';
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+            }
+        }
+
+        function triggerGameOver() {
+            isRunning = false;
+            pauseBtn.disabled = true;
+            sounds.playGameOver();
+
+            overlayTitle.textContent = "FIM DE JOGO";
+            overlayTitle.className = "arcade-font text-xl sm:text-2xl text-[#ff0055] mb-3 neon-text-pink";
+            overlaySubtitle.innerHTML = `A frota invadiu a base!<br><span class="text-yellow-400 font-bold text-lg mt-2 inline-block">Pontuação: ${score}</span>`;
+            startBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> JOGAR NOVAMENTE';
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // ==========================================
+        // LÓGICA DE ATUALIZAÇÃO (PHYSICS & AI)
+        // ==========================================
+        function update() {
+            // Atualiza estrelas de fundo mesmo na tela inicial
+            stars.forEach(s => {
+                s.y += s.speed;
+                if (s.y > canvas.height) {
+                    s.y = 0;
+                    s.x = Math.random() * canvas.width;
+                }
+            });
+
+            // Atualiza partículas
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            if (!isRunning || isPaused) return;
+
+            // Movimento do Jogador
+            if (keys.left && player.x > 14) {
+                player.x -= player.speed;
+            }
+            if (keys.right && player.x + player.width < canvas.width - 14) {
+                player.x += player.speed;
+            }
+
+            // Cooldown e Disparo do Jogador
+            if (player.cooldown > 0) player.cooldown--;
+            if (player.invulnerableTimer > 0) player.invulnerableTimer--;
+
+            if (keys.fire && player.cooldown === 0) {
+                playerBullets.push({
+                    x: player.x + player.width / 2 - 2,
+                    y: player.y - 8,
+                    w: 4,
+                    h: 14,
+                    speed: 8.5
+                });
+                player.cooldown = player.maxCooldown;
+                sounds.playLaser();
+            }
+
+            // Atualiza Tiros do Jogador
+            for (let i = playerBullets.length - 1; i >= 0; i--) {
+                const b = playerBullets[i];
+                b.y -= b.speed;
+
+                if (b.y + b.h < 0) {
+                    playerBullets.splice(i, 1);
+                    continue;
+                }
+
+                // Colisão Tiro Jogador vs Escudos
+                let hitShield = false;
+                for (let j = shields.length - 1; j >= 0; j--) {
+                    const sh = shields[j];
+                    if (rectIntersect(b.x, b.y, b.w, b.h, sh.x, sh.y, sh.w, sh.h)) {
+                        sh.hp--;
+                        if (sh.hp <= 0) shields.splice(j, 1);
+                        createExplosion(b.x + 2, b.y, '#00ff88', 5);
+                        playerBullets.splice(i, 1);
+                        hitShield = true;
+                        break;
+                    }
+                }
+                if (hitShield) continue;
+
+                // Colisão Tiro Jogador vs Invasores
+                for (let j = 0; j < aliens.length; j++) {
+                    const a = aliens[j];
+                    if (!a.alive) continue;
+
+                    if (rectIntersect(b.x, b.y, b.w, b.h, a.x, a.y, a.width, a.height)) {
+                        a.alive = false;
+                        playerBullets.splice(i, 1);
+                        score += a.points;
+                        updateUI();
+                        createExplosion(a.x + a.width / 2, a.y + a.height / 2, a.color, 18);
+                        sounds.playExplosion(false);
+                        break;
+                    }
+                }
+            }
+
+            // Verifica se todos os invasores foram destruídos
+            const aliveAliens = aliens.filter(a => a.alive);
+            if (aliveAliens.length === 0) {
+                nextWave();
+                return;
+            }
+
+            // Movimento em Bloco dos Invasores (Acelera conforme restam menos inimigos)
+            const speedFactor = Math.max(0.22, aliveAliens.length / aliens.length);
+            const currentInterval = Math.max(4, Math.floor(alienMoveInterval * speedFactor));
+
+            alienMoveTimer++;
+            if (alienMoveTimer >= currentInterval) {
+                alienMoveTimer = 0;
+                alienAnimFrame = 1 - alienAnimFrame;
+                sounds.playMarch();
+
+                let hitEdge = false;
+                const stepX = 10 + Math.min(wave * 1.2, 8);
+
+                for (const a of aliveAliens) {
+                    if ((alienDirection === 1 && a.x + a.width + stepX >= canvas.width - 14) ||
+                        (alienDirection === -1 && a.x - stepX <= 14)) {
+                        hitEdge = true;
+                        break;
+                    }
+                }
+
+                if (hitEdge) {
+                    alienDirection *= -1;
+                    for (const a of aliveAliens) {
+                        a.y += 18;
+                        // Verifica se invadiu a linha de defesa
+                        if (a.y + a.height >= player.y - 4) {
+                            triggerGameOver();
+                            return;
+                        }
+                    }
+                } else {
+                    for (const a of aliveAliens) {
+                        a.x += stepX * alienDirection;
+                    }
+                }
+
+                // Destrói escudos se os invasores encostarem neles
+                for (const a of aliveAliens) {
+                    for (let j = shields.length - 1; j >= 0; j--) {
+                        const sh = shields[j];
+                        if (rectIntersect(a.x, a.y, a.width, a.height, sh.x, sh.y, sh.w, sh.h)) {
+                            shields.splice(j, 1);
+                        }
+                    }
+                }
+            }
+
+            // Disparo dos Invasores
+            alienShootTimer++;
+            const shootThreshold = Math.max(28, 75 - wave * 6);
+            if (alienShootTimer >= shootThreshold) {
+                alienShootTimer = 0;
+                // Apenas invasores na linha de frente de cada coluna atiram
+                const shooter = aliveAliens[Math.floor(Math.random() * aliveAliens.length)];
+                if (shooter) {
+                    alienBullets.push({
+                        x: shooter.x + shooter.width / 2 - 2,
+                        y: shooter.y + shooter.height,
+                        w: 4,
+                        h: 12,
+                        speed: 4.2 + Math.min(wave * 0.35, 3),
+                        color: shooter.color
+                    });
+                    sounds.playAlienLaser();
+                }
+            }
+
+            // Atualiza Tiros dos Invasores
+            for (let i = alienBullets.length - 1; i >= 0; i--) {
+                const ab = alienBullets[i];
+                ab.y += ab.speed;
+
+                if (ab.y > canvas.height) {
+                    alienBullets.splice(i, 1);
+                    continue;
+                }
+
+                // Colisão Tiro Invasor vs Escudos
+                let hitShield = false;
+                for (let j = shields.length - 1; j >= 0; j--) {
+                    const sh = shields[j];
+                    if (rectIntersect(ab.x, ab.y, ab.w, ab.h, sh.x, sh.y, sh.w, sh.h)) {
+                        sh.hp--;
+                        if (sh.hp <= 0) shields.splice(j, 1);
+                        createExplosion(ab.x + 2, ab.y + ab.h, ab.color, 6);
+                        alienBullets.splice(i, 1);
+                        hitShield = true;
+                        break;
+                    }
+                }
+                if (hitShield) continue;
+
+                // Colisão Tiro Invasor vs Jogador
+                if (player.invulnerableTimer === 0 &&
+                    rectIntersect(ab.x, ab.y, ab.w, ab.h, player.x + 4, player.y + 4, player.width - 8, player.height - 4)) {
+                    alienBullets.splice(i, 1);
+                    lives--;
+                    updateUI();
+                    createExplosion(player.x + player.width / 2, player.y + player.height / 2, '#00ff88', 28);
+                    sounds.playExplosion(true);
+
+                    if (lives <= 0) {
+                        triggerGameOver();
+                        return;
+                    } else {
+                        player.invulnerableTimer = 90; // ~1.5s de invulnerabilidade
+                        player.x = canvas.width / 2 - player.width / 2;
+                    }
+                }
+            }
+        }
+
+        function rectIntersect(x1, y1, w1, h1, x2, y2, w2, h2) {
+            return x1 < x2 + w2 && x1 + w1 > x2 && y1 < y2 + h2 && y1 + h1 > y2;
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO GRÁFICA (NEON ARCADE)
+        // ==========================================
+        function draw() {
+            // Fundo Espacial Escuro (#090d16)
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grade Sutil no Fundo (Idêntica à estética do Jogo da Cobrinha)
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.035)';
+            ctx.lineWidth = 1;
+            const gridStep = 30;
+            for (let x = 0; x <= canvas.width; x += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, canvas.height);
+                ctx.stroke();
+            }
+            for (let y = 0; y <= canvas.height; y += gridStep) {
+                ctx.beginPath();
+                ctx.moveTo(0, y);
+                ctx.lineTo(canvas.width, y);
+                ctx.stroke();
+            }
+
+            // Estrelas Distantes
+            stars.forEach(s => {
+                ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha})`;
+                ctx.fillRect(s.x, s.y, s.size, s.size);
+            });
+
+            // Linha da Base Inferior
+            ctx.strokeStyle = 'rgba(0, 255, 136, 0.25)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.moveTo(14, canvas.height - 16);
+            ctx.lineTo(canvas.width - 14, canvas.height - 16);
+            ctx.stroke();
+
+            // Desenhar Escudos Destrutíveis
+            shields.forEach(sh => {
+                ctx.save();
+                ctx.fillStyle = sh.hp === 2 ? '#00ff88' : 'rgba(0, 255, 136, 0.45)';
+                if (sh.hp === 2) {
+                    ctx.shadowColor = '#00ff88';
+                    ctx.shadowBlur = 6;
+                }
+                ctx.fillRect(sh.x, sh.y, sh.w - 0.5, sh.h - 0.5);
+                ctx.restore();
+            });
+
+            // Desenhar Nave do Jogador
+            if (isRunning || lives > 0) {
+                const blink = player.invulnerableTimer > 0 && Math.floor(player.invulnerableTimer / 6) % 2 === 0;
+                if (!blink) {
+                    drawPlayerShip(player.x, player.y, player.width, player.height);
+                }
+            }
+
+            // Desenhar Invasores Alienígenas Pixelados
+            aliens.forEach(a => {
+                if (!a.alive) return;
+                drawPixelAlien(a);
+            });
+
+            // Desenhar Tiros do Jogador (Laser Verde Neon)
+            playerBullets.forEach(b => {
+                ctx.save();
+                ctx.fillStyle = '#00ff88';
+                ctx.shadowColor = '#00ff88';
+                ctx.shadowBlur = 12;
+                ctx.fillRect(b.x, b.y, b.w, b.h);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(b.x + 1, b.y + 2, b.w - 2, b.h - 4);
+                ctx.restore();
+            });
+
+            // Desenhar Tiros dos Invasores (Laser Rosa/Ciano Neon)
+            alienBullets.forEach(ab => {
+                ctx.save();
+                ctx.fillStyle = ab.color;
+                ctx.shadowColor = ab.color;
+                ctx.shadowBlur = 10;
+                ctx.fillRect(ab.x, ab.y, ab.w, ab.h);
+                ctx.restore();
+            });
+
+            // Desenhar Partículas de Explosão
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 8;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                ctx.restore();
+            });
+        }
+
+        function drawPlayerShip(x, y, w, h) {
+            ctx.save();
+            ctx.fillStyle = '#00ff88';
+            ctx.shadowColor = '#00ff88';
+            ctx.shadowBlur = 14;
+
+            // Desenho estilo pixel/geométrico retrô da nave
+            const px = w / 11;
+            const py = h / 6;
+
+            // Canhão central
+            ctx.fillRect(x + 5 * px, y, px, py);
+            ctx.fillRect(x + 4 * px, y + py, 3 * px, py);
+            // Corpo superior
+            ctx.fillRect(x + 2 * px, y + 2 * py, 7 * px, py);
+            // Base larga
+            ctx.fillRect(x, y + 3 * py, 11 * px, 2 * py);
+            // Propulsores laterais
+            ctx.fillRect(x, y + 5 * py, 2 * px, py);
+            ctx.fillRect(x + 9 * px, y + 5 * py, 2 * px, py);
+
+            // Detalhe central brilhante
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(x + 5 * px, y + 2 * py, px, 2 * py);
+
+            ctx.restore();
+        }
+
+        function drawPixelAlien(alien) {
+            const matrix = ALIEN_SPRITES[alien.type][alienAnimFrame];
+            const rows = matrix.length;
+            const cols = matrix[0].length;
+            const pixelW = alien.width / cols;
+            const pixelH = alien.height / rows;
+
+            ctx.save();
+            ctx.fillStyle = alien.color;
+            ctx.shadowColor = alien.color;
+            ctx.shadowBlur = 10;
+
+            for (let r = 0; r < rows; r++) {
+                for (let c = 0; c < cols; c++) {
+                    if (matrix[r][c] === 1) {
+                        ctx.fillRect(
+                            alien.x + c * pixelW,
+                            alien.y + r * pixelH,
+                            Math.ceil(pixelW),
+                            Math.ceil(pixelH)
+                        );
+                    }
+                }
+            }
+            ctx.restore();
+        }
+
+        // Loop Principal (60 FPS)
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // ==========================================
+        // EVENTOS DE TECLADO E CONTROLES TÁTEIS
+        // ==========================================
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                keys.left = true;
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                keys.right = true;
+            }
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                if (isRunning) e.preventDefault();
+                keys.fire = true;
+            }
+            if (e.key === 'p' || e.key === 'P') {
+                if (isRunning) togglePause();
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
+                keys.left = false;
+            }
+            if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
+                keys.right = false;
+            }
+            if (e.key === ' ' || e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') {
+                keys.fire = false;
+            }
+        });
+
+        // Configuração dos Botões Táteis Mobile (suporte a toque contínuo)
+        function bindHoldButton(btnId, keyName) {
+            const btn = document.getElementById(btnId);
+            const activate = (e) => {
+                e.preventDefault();
+                sounds.init();
+                keys[keyName] = true;
+                btn.classList.add('active');
+            };
+            const deactivate = (e) => {
+                e.preventDefault();
+                keys[keyName] = false;
+                btn.classList.remove('active');
+            };
+
+            btn.addEventListener('touchstart', activate, { passive: false });
+            btn.addEventListener('touchend', deactivate, { passive: false });
+            btn.addEventListener('touchcancel', deactivate, { passive: false });
+            btn.addEventListener('mousedown', activate);
+            btn.addEventListener('mouseup', deactivate);
+            btn.addEventListener('mouseleave', deactivate);
+        }
+
+        bindHoldButton('btnLeft', 'left');
+        bindHoldButton('btnRight', 'right');
+        bindHoldButton('btnFire', 'fire');
+
+        // Botões da Interface
+        startBtn.addEventListener('click', () => {
+            if (isPaused) {
+                togglePause();
+            } else {
+                startGame();
+            }
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+
+        restartBtn.addEventListener('click', () => {
+            if (!isRunning) {
+                startGame();
+                return;
+            }
+            if (!confirmResetPending) {
+                confirmResetPending = true;
+                restartBtn.innerHTML = '<i class="fa-solid fa-check text-yellow-400"></i> Confirmar?';
+                restartBtn.classList.add('border-yellow-500');
+                setTimeout(() => {
+                    confirmResetPending = false;
+                    restartBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Reiniciar';
+                    restartBtn.classList.remove('border-yellow-500');
+                }, 2500);
+            } else {
+                confirmResetPending = false;
+                restartBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Reiniciar';
+                restartBtn.classList.remove('border-yellow-500');
+                startGame();
+            }
+        });
+
+        soundToggle.addEventListener('click', () => {
+            soundEnabled = !soundEnabled;
+            soundStatus.textContent = soundEnabled ? 'LIGADO' : 'DESLIGADO';
+            soundIcon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        });
+
+        // Inicialização
+        initStars();
+        initAliens();
+        initShields();
+        updateUI();
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>

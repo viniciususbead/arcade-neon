@@ -1,0 +1,1283 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="icon" href="../img/favicon.svg">
+    <title>Bomberman Neon - 10 Fases</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap');
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background-color: #090d16;
+            color: #f3f4f6;
+            touch-action: manipulation;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow-x: hidden;
+        }
+
+        .arcade-font {
+            font-family: 'Press Start 2P', cursive;
+        }
+
+        /* Efeitos Neon */
+        .neon-box-cyan {
+            box-shadow: 0 0 22px rgba(0, 229, 255, 0.25), inset 0 0 18px rgba(0, 229, 255, 0.08);
+            border: 2px solid #00e5ff;
+        }
+
+        .neon-panel {
+            background: rgba(13, 19, 33, 0.9);
+            border: 1.5px solid rgba(0, 229, 255, 0.35);
+            box-shadow: 0 0 12px rgba(0, 229, 255, 0.12);
+        }
+
+        .neon-text-cyan {
+            text-shadow: 0 0 8px rgba(0, 229, 255, 0.9), 0 0 20px rgba(0, 229, 255, 0.45);
+        }
+
+        .neon-text-green {
+            text-shadow: 0 0 8px rgba(0, 255, 136, 0.9), 0 0 20px rgba(0, 255, 136, 0.45);
+        }
+
+        .neon-text-pink {
+            text-shadow: 0 0 8px rgba(255, 0, 85, 0.9), 0 0 20px rgba(255, 0, 85, 0.45);
+        }
+
+        .neon-text-yellow {
+            text-shadow: 0 0 8px rgba(255, 238, 0, 0.9), 0 0 20px rgba(255, 238, 0, 0.45);
+        }
+
+        .neon-button {
+            transition: all 0.2s ease;
+            box-shadow: 0 0 14px rgba(0, 255, 136, 0.45);
+        }
+
+        .neon-button:hover:not(:disabled) {
+            box-shadow: 0 0 24px rgba(0, 255, 136, 0.95);
+            transform: translateY(-2px);
+        }
+
+        .neon-button:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        /* Arena 13x11 blocos (520x440) */
+        .game-wrapper {
+            position: relative;
+            width: 100%;
+            max-width: 572px;
+            aspect-ratio: 13 / 11;
+        }
+
+        #gameCanvas {
+            background-color: #090d16;
+            border-radius: 10px;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* Botões Táteis Mobile */
+        .dpad-btn {
+            background: rgba(15, 23, 42, 0.88);
+            border: 1.5px solid rgba(0, 229, 255, 0.45);
+            backdrop-filter: blur(4px);
+            transition: all 0.08s;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.14);
+        }
+
+        .dpad-btn:active, .dpad-btn.active {
+            background: rgba(0, 229, 255, 0.35);
+            border-color: #00e5ff;
+            transform: scale(0.95);
+        }
+
+        .bomb-btn {
+            background: rgba(255, 0, 85, 0.22);
+            border: 2px solid rgba(255, 0, 85, 0.7);
+            box-shadow: 0 0 14px rgba(255, 0, 85, 0.3);
+            transition: all 0.08s;
+        }
+
+        .bomb-btn:active, .bomb-btn.active {
+            background: rgba(255, 0, 85, 0.5);
+            border-color: #ff0055;
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-2 sm:p-4 bg-[#090d16]">
+    <a href="../index.html" style="align-self:flex-start;margin:0 auto 6px 0;color:#9ca3af;font-size:14px;text-decoration:none">&larr; Todos os jogos</a>
+
+    <!-- Cabeçalho e HUD Superior -->
+    <header class="w-full max-w-[572px] flex flex-col items-center mb-1.5 sm:mb-2">
+        <div class="w-full flex flex-wrap items-center justify-between gap-2 mb-1.5">
+            <div class="flex items-center gap-2">
+                <span class="text-[#ff0055] text-lg sm:text-xl"><i class="fa-solid fa-bomb"></i></span>
+                <h1 class="arcade-font text-sm sm:text-lg text-[#00e5ff] neon-text-cyan tracking-wider">
+                    BOMBERMAN NEON
+                </h1>
+            </div>
+            <span class="text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border border-[#b829ff]/60 bg-[#b829ff]/15 text-[#b829ff]">
+                10 FASES
+            </span>
+        </div>
+
+        <div class="w-full grid grid-cols-4 gap-1.5 sm:gap-2">
+            <div class="neon-panel rounded-lg p-1.5 text-center">
+                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">Pontos</div>
+                <div id="hudScore" class="arcade-font text-[10px] sm:text-xs text-[#ffee00] mt-0.5">0</div>
+            </div>
+            <div class="neon-panel rounded-lg p-1.5 text-center">
+                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">Fase</div>
+                <div id="hudStage" class="arcade-font text-[10px] sm:text-xs text-[#00e5ff] mt-0.5">1/10</div>
+            </div>
+            <div class="neon-panel rounded-lg p-1.5 text-center">
+                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">Vidas</div>
+                <div id="hudLives" class="arcade-font text-[10px] sm:text-xs text-[#ff0055] mt-0.5">3♥</div>
+            </div>
+            <div class="neon-panel rounded-lg p-1.5 text-center">
+                <div class="text-[9px] sm:text-[10px] uppercase tracking-wider text-slate-400 font-bold">Inimigos</div>
+                <div id="hudEnemies" class="arcade-font text-[10px] sm:text-xs text-[#00ff88] mt-0.5">3</div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Área Principal do Jogo -->
+    <main class="w-full max-w-[572px] flex flex-col items-center">
+        <div class="game-wrapper neon-box-cyan rounded-xl overflow-hidden">
+            <canvas id="gameCanvas" width="572" height="484"></canvas>
+
+            <!-- Overlay de Início / Pausa / Transição / Game Over / Vitória -->
+            <div id="gameOverlay" class="absolute inset-0 bg-[#090d16]/92 backdrop-blur-sm flex flex-col items-center justify-center p-4 sm:p-6 text-center z-20 transition-opacity duration-300">
+                <div id="overlayIcons" class="mb-2.5 flex items-center gap-3 text-xl">
+                    <span class="text-[#00e5ff] neon-text-cyan"><i class="fa-solid fa-bomb"></i></span>
+                    <span class="text-[#ff0055] neon-text-pink"><i class="fa-solid fa-fire-flame-curved"></i></span>
+                    <span class="text-[#ffee00] neon-text-yellow"><i class="fa-solid fa-bolt"></i></span>
+                    <span class="text-[#00ff88] neon-text-green"><i class="fa-solid fa-door-open"></i></span>
+                </div>
+
+                <h2 id="overlayTitle" class="arcade-font text-base sm:text-xl text-[#00ff88] mb-2 neon-text-green leading-relaxed">
+                    PRONTO PARA EXPLODIR?
+                </h2>
+                <p id="overlaySubtitle" class="text-slate-300 text-xs sm:text-sm mb-4 max-w-md leading-relaxed">
+                    Destrua os blocos para encontrar <strong>power-ups</strong> e o <strong>Portal</strong>. Elimine todos os inimigos das <strong>10 fases</strong> para vencer!
+                </p>
+
+                <!-- Resumo de Pontuação -->
+                <div id="summaryBox" class="hidden w-full max-w-xs bg-slate-900/95 border border-[#00e5ff]/50 rounded-xl p-3 mb-4 text-xs">
+                    <div class="flex justify-between py-1 border-b border-slate-800">
+                        <span class="text-slate-400">Fase Concluída:</span>
+                        <span id="sumStage" class="text-[#00e5ff] font-bold">1/10</span>
+                    </div>
+                    <div class="flex justify-between py-1 border-b border-slate-800">
+                        <span class="text-slate-400">Bônus de Fase:</span>
+                        <span id="sumBonus" class="text-[#00ff88] font-bold">+500</span>
+                    </div>
+                    <div class="flex justify-between pt-1.5 text-sm">
+                        <span class="text-white font-bold">Pontuação Total:</span>
+                        <span id="sumTotal" class="text-[#ffee00] font-bold">0</span>
+                    </div>
+                </div>
+
+                <button id="startBtn" class="neon-button arcade-font text-[10px] sm:text-xs bg-[#00ff88] hover:bg-emerald-300 text-slate-950 font-bold py-3 px-6 rounded-lg mb-3.5 flex items-center gap-2 cursor-pointer">
+                    <i class="fa-solid fa-play"></i> INICIAR JOGO
+                </button>
+
+                <div id="powerupLegend" class="grid grid-cols-3 gap-1.5 text-[10px] sm:text-xs max-w-sm mb-3 bg-slate-900/80 p-2 rounded-lg border border-slate-800">
+                    <div><span class="text-[#00e5ff] font-bold">💣</span> +1 Bomba</div>
+                    <div><span class="text-[#ff0055] font-bold">🔥</span> +1 Alcance</div>
+                    <div><span class="text-[#ffee00] font-bold">⚡</span> +Velocidade</div>
+                </div>
+
+                <button id="soundToggle" class="text-slate-400 hover:text-[#00e5ff] text-xs flex items-center gap-1.5 transition-colors cursor-pointer">
+                    <i id="soundIcon" class="fa-solid fa-volume-high"></i> Som Sintetizado: <span id="soundStatus">LIGADO</span>
+                </button>
+            </div>
+
+            <!-- Banner Flutuante de Fase -->
+            <div id="stageBanner" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200 z-10">
+                <div class="bg-slate-950/90 border-2 border-[#00e5ff] px-6 py-3 rounded-xl shadow-[0_0_25px_rgba(0,229,255,0.55)] text-center">
+                    <p id="bannerSub" class="text-[10px] uppercase tracking-widest text-[#ffee00] font-bold mb-0.5">PREPARAR</p>
+                    <h3 id="bannerTitle" class="arcade-font text-sm sm:text-base text-[#00e5ff] neon-text-cyan">FASE 1</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Barra de Ferramentas Inferior -->
+        <div class="w-full flex justify-between items-center mt-2 px-1">
+            <div class="flex gap-2">
+                <button id="pauseBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition disabled:opacity-40 cursor-pointer" disabled>
+                    <i class="fa-solid fa-pause"></i> Pausar
+                </button>
+                <button id="restartBtn" class="bg-slate-900 hover:bg-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-bold border border-slate-700 flex items-center gap-1.5 transition cursor-pointer">
+                    <i class="fa-solid fa-rotate-right"></i> Reiniciar
+                </button>
+            </div>
+            <div class="flex items-center gap-2 text-[11px] sm:text-xs font-bold text-slate-300">
+                <span class="text-[#00e5ff]">💣 <span id="statBombs">1</span></span>
+                <span class="text-[#ff0055]">🔥 <span id="statRange">2</span></span>
+                <span class="text-[#ffee00]">HI: <span id="hudHighScore">0</span></span>
+                <button id="quickSoundBtn" title="Alternar Som" class="bg-slate-900 hover:bg-slate-800 text-[#00e5ff] px-2 py-1 rounded-lg text-xs border border-slate-700 cursor-pointer">
+                    <i id="quickSoundIcon" class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Controles Táteis Responsivos para Celular / Tablet -->
+    <div class="w-full max-w-[572px] my-2 md:hidden px-1">
+        <div class="flex items-center justify-between gap-3">
+            <!-- D-Pad -->
+            <div class="grid grid-cols-3 gap-1.5 w-36">
+                <div></div>
+                <button id="btnUp" aria-label="Cima" class="dpad-btn h-11 rounded-xl flex items-center justify-center text-[#00e5ff] text-lg">
+                    <i class="fa-solid fa-caret-up"></i>
+                </button>
+                <div></div>
+                <button id="btnLeft" aria-label="Esquerda" class="dpad-btn h-11 rounded-xl flex items-center justify-center text-[#00e5ff] text-lg">
+                    <i class="fa-solid fa-caret-left"></i>
+                </button>
+                <button id="btnDown" aria-label="Baixo" class="dpad-btn h-11 rounded-xl flex items-center justify-center text-[#00e5ff] text-lg">
+                    <i class="fa-solid fa-caret-down"></i>
+                </button>
+                <button id="btnRight" aria-label="Direita" class="dpad-btn h-11 rounded-xl flex items-center justify-center text-[#00e5ff] text-lg">
+                    <i class="fa-solid fa-caret-right"></i>
+                </button>
+            </div>
+
+            <!-- Botão de Bomba -->
+            <button id="btnBomb" aria-label="Soltar Bomba" class="bomb-btn flex-1 max-w-[165px] h-20 rounded-2xl flex flex-col items-center justify-center gap-1 text-[#ff0055] font-bold arcade-font text-xs">
+                <i class="fa-solid fa-bomb text-2xl"></i>
+                <span>BOMBA</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Rodapé -->
+    <footer class="w-full max-w-[572px] text-center text-slate-500 text-xs mt-1 mb-1">
+        <p class="hidden md:block">Setas / WASD: Mover | Espaço: Soltar Bomba | P: Pausar</p>
+        <p class="md:hidden">Use o D-Pad à esquerda para andar e BOMBA à direita para explodir</p>
+    </footer>
+
+    <!-- Lógica Completa do Bomberman Neon -->
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Grade Clássica 13 colunas x 11 linhas (44px por célula = 572x484)
+        const COLS = 13;
+        const ROWS = 11;
+        const TILE = 44;
+
+        // Tipos de célula
+        const CELL = {
+            EMPTY: 0,
+            SOLID: 1, // Pilar indestrutível
+            BRICK: 2  // Bloco destrutível
+        };
+
+        // As 5 Fases Exclusivas
+        const STAGES = [
+            { num: 1, name: 'Laboratório Neon', brickChance: 0.42, enemies: [
+                { type: 'drone', speed: 1.15 }, { type: 'drone', speed: 1.15 }, { type: 'drone', speed: 1.25 }
+            ]},
+            { num: 2, name: 'Corredores Ciano', brickChance: 0.48, enemies: [
+                { type: 'drone', speed: 1.25 }, { type: 'drone', speed: 1.25 }, { type: 'hunter', speed: 1.3 }, { type: 'drone', speed: 1.3 }
+            ]},
+            { num: 3, name: 'Setor de Plasma', brickChance: 0.54, enemies: [
+                { type: 'hunter', speed: 1.35 }, { type: 'hunter', speed: 1.35 }, { type: 'phantom', speed: 1.2 }, { type: 'drone', speed: 1.4 }
+            ]},
+            { num: 4, name: 'Núcleo Blindado', brickChance: 0.58, enemies: [
+                { type: 'hunter', speed: 1.45 }, { type: 'phantom', speed: 1.3 }, { type: 'phantom', speed: 1.35 }, { type: 'hunter', speed: 1.4 }, { type: 'drone', speed: 1.5 }
+            ]},
+            { num: 5, name: 'Arena dos Guardiões', brickChance: 0.62, enemies: [
+                { type: 'hunter', speed: 1.55 }, { type: 'hunter', speed: 1.55 }, { type: 'phantom', speed: 1.45 }, { type: 'phantom', speed: 1.45 }, { type: 'hunter', speed: 1.6 }, { type: 'drone', speed: 1.65 }
+            ]},
+            // ===== NOVAS FASES (6 a 10) =====
+            // Novo inimigo 'wraith': atravessa blocos como o phantom E persegue o jogador como o hunter
+            { num: 6, name: 'Zona Espectral', brickChance: 0.56, enemies: [
+                { type: 'wraith', speed: 1.3 }, { type: 'hunter', speed: 1.55 }, { type: 'phantom', speed: 1.45 }, { type: 'drone', speed: 1.7 }, { type: 'hunter', speed: 1.55 }
+            ]},
+            { num: 7, name: 'Fábrica de Drones', brickChance: 0.5, enemies: [
+                { type: 'drone', speed: 1.8 }, { type: 'drone', speed: 1.8 }, { type: 'drone', speed: 1.85 }, { type: 'drone', speed: 1.85 }, { type: 'wraith', speed: 1.35 }, { type: 'hunter', speed: 1.6 }, { type: 'drone', speed: 1.9 }
+            ]},
+            { num: 8, name: 'Labirinto Fantasma', brickChance: 0.64, enemies: [
+                { type: 'phantom', speed: 1.55 }, { type: 'phantom', speed: 1.55 }, { type: 'phantom', speed: 1.6 }, { type: 'wraith', speed: 1.4 }, { type: 'wraith', speed: 1.4 }, { type: 'hunter', speed: 1.65 }
+            ]},
+            { num: 9, name: 'Reator Instável', brickChance: 0.6, enemies: [
+                { type: 'hunter', speed: 1.7 }, { type: 'hunter', speed: 1.7 }, { type: 'hunter', speed: 1.75 }, { type: 'wraith', speed: 1.45 }, { type: 'wraith', speed: 1.5 }, { type: 'phantom', speed: 1.6 }, { type: 'drone', speed: 1.9 }
+            ]},
+            { num: 10, name: 'Coração do Sistema', brickChance: 0.66, enemies: [
+                { type: 'wraith', speed: 1.55 }, { type: 'wraith', speed: 1.55 }, { type: 'wraith', speed: 1.6 }, { type: 'hunter', speed: 1.8 }, { type: 'hunter', speed: 1.8 }, { type: 'phantom', speed: 1.7 }, { type: 'phantom', speed: 1.7 }, { type: 'drone', speed: 2.0 }
+            ]}
+        ];
+        const TOTAL_STAGES = STAGES.length;
+        const ENEMY_INFO = {
+            drone:   { color: '#ffee00', points: 100, passBricks: false, chases: false },
+            hunter:  { color: '#ff0055', points: 200, passBricks: false, chases: true },
+            phantom: { color: '#b829ff', points: 300, passBricks: true,  chases: false },
+            wraith:  { color: '#ff8800', points: 400, passBricks: true,  chases: true }
+        };
+
+        // Sintetizador de Áudio (Web Audio API)
+        class SoundFX {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+            }
+            playPlaceBomb() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(220, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.12);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.12);
+            }
+            playExplosion() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const dur = 0.38;
+                const bufSize = this.ctx.sampleRate * dur;
+                const buf = this.ctx.createBuffer(1, bufSize, this.ctx.sampleRate);
+                const data = buf.getChannelData(0);
+                for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buf;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(750, now);
+                filter.frequency.exponentialRampToValueAtTime(55, now + dur);
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.32, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+                noise.connect(filter); filter.connect(gain); gain.connect(this.ctx.destination);
+                noise.start(now); noise.stop(now + dur);
+            }
+            playPowerup() {
+                if (!soundEnabled || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5];
+                notes.forEach((f, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.05;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(now); osc.stop(now + 0.14);
+                });
+            }
+            playEnemyKill() {
+                if (!soundEnabled || !this.ctx) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(880, now + 0.14);
+                gain.gain.setValueAtTime(0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.14);
+            }
+            playDeath() {
+                if (!soundEnabled || !this.ctx) return;
+                const notes = [330, 277.18, 220, 146.83];
+                notes.forEach((f, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.13;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(f, now);
+                    gain.gain.setValueAtTime(0.16, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(now); osc.stop(now + 0.22);
+                });
+            }
+            playVictory() {
+                if (!soundEnabled || !this.ctx) return;
+                const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5];
+                notes.forEach((f, idx) => {
+                    const now = this.ctx.currentTime + idx * 0.12;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(f, now);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.connect(gain); gain.connect(this.ctx.destination);
+                    osc.start(now); osc.stop(now + 0.22);
+                });
+            }
+        }
+
+        const sounds = new SoundFX();
+
+        // UI Elements
+        const hudScoreEl = document.getElementById('hudScore');
+        const hudHighScoreEl = document.getElementById('hudHighScore');
+        const hudStageEl = document.getElementById('hudStage');
+        const hudLivesEl = document.getElementById('hudLives');
+        const hudEnemiesEl = document.getElementById('hudEnemies');
+        const statBombsEl = document.getElementById('statBombs');
+        const statRangeEl = document.getElementById('statRange');
+
+        const overlay = document.getElementById('gameOverlay');
+        const overlayTitle = document.getElementById('overlayTitle');
+        const overlaySubtitle = document.getElementById('overlaySubtitle');
+        const summaryBox = document.getElementById('summaryBox');
+        const sumStageEl = document.getElementById('sumStage');
+        const sumBonusEl = document.getElementById('sumBonus');
+        const sumTotalEl = document.getElementById('sumTotal');
+        const powerupLegend = document.getElementById('powerupLegend');
+        const startBtn = document.getElementById('startBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const soundToggle = document.getElementById('soundToggle');
+        const soundIcon = document.getElementById('soundIcon');
+        const soundStatus = document.getElementById('soundStatus');
+        const quickSoundBtn = document.getElementById('quickSoundBtn');
+        const quickSoundIcon = document.getElementById('quickSoundIcon');
+
+        const stageBanner = document.getElementById('stageBanner');
+        const bannerSub = document.getElementById('bannerSub');
+        const bannerTitle = document.getElementById('bannerTitle');
+
+        // Variáveis de Estado
+        let grid = [];
+        let stageIdx = 0;
+        let score = 0;
+        let highScore = parseInt(localStorage.getItem('bomberman_neon_highscore')) || 0;
+        let lives = 3;
+        let isRunning = false;
+        let isPaused = false;
+        let stageClearPending = false;
+        let soundEnabled = true;
+        let confirmResetPending = false;
+        let frameCount = 0;
+        let screenShake = 0;
+
+        // Entidades
+        const player = {
+            x: TILE + TILE / 2,
+            y: TILE + TILE / 2,
+            r: 14,
+            speed: 2.35,
+            maxBombs: 1,
+            bombRange: 2,
+            invulnTimer: 0,
+            alive: true,
+            respawnTimer: 0,
+            dir: { x: 0, y: 1 }
+        };
+
+        let bombs = [];
+        let flames = [];
+        let enemies = [];
+        let powerups = [];
+        let portal = { col: 11, row: 9, revealed: false };
+        let particles = [];
+        let floatingTexts = [];
+
+        const keys = { up: false, down: false, left: false, right: false };
+
+        // ==========================================
+        // GERAÇÃO DA FASE
+        // ==========================================
+        function buildStage(idx) {
+            const st = STAGES[idx];
+            grid = [];
+            bombs = [];
+            flames = [];
+            enemies = [];
+            powerups = [];
+            particles = [];
+            floatingTexts = [];
+            stageClearPending = false;
+
+            const brickPositions = [];
+
+            for (let r = 0; r < ROWS; r++) {
+                const row = [];
+                for (let c = 0; c < COLS; c++) {
+                    if (r === 0 || r === ROWS - 1 || c === 0 || c === COLS - 1 || (r % 2 === 0 && c % 2 === 0)) {
+                        row.push(CELL.SOLID);
+                    } else if ((r === 1 && c === 1) || (r === 1 && c === 2) || (r === 2 && c === 1)) {
+                        // Zona segura inicial do jogador
+                        row.push(CELL.EMPTY);
+                    } else if (Math.random() < st.brickChance) {
+                        row.push(CELL.BRICK);
+                        brickPositions.push({ c, r });
+                    } else {
+                        row.push(CELL.EMPTY);
+                    }
+                }
+                grid.push(row);
+            }
+
+            // Embaralha blocos para esconder o Portal e os Power-ups
+            for (let i = brickPositions.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [brickPositions[i], brickPositions[j]] = [brickPositions[j], brickPositions[i]];
+            }
+
+            // Esconde o Portal sob um bloco
+            if (brickPositions.length > 0) {
+                const pPos = brickPositions.pop();
+                portal = { col: pPos.c, row: pPos.r, revealed: false };
+            } else {
+                portal = { col: COLS - 2, row: ROWS - 2, revealed: true };
+            }
+
+            // Esconde 3 Power-ups por fase
+            const puTypes = ['bomb', 'flame', 'speed'];
+            for (let i = 0; i < 3 && brickPositions.length > 0; i++) {
+                const pos = brickPositions.pop();
+                powerups.push({
+                    col: pos.c,
+                    row: pos.r,
+                    type: puTypes[i % puTypes.length],
+                    revealed: false
+                });
+            }
+
+            // Posiciona inimigos em células vazias distantes do jogador
+            const emptyCells = [];
+            for (let r = 1; r < ROWS - 1; r++) {
+                for (let c = 1; c < COLS - 1; c++) {
+                    if (grid[r][c] === CELL.EMPTY && (c + r) > 5) {
+                        emptyCells.push({ c, r });
+                    }
+                }
+            }
+            for (let i = emptyCells.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [emptyCells[i], emptyCells[j]] = [emptyCells[j], emptyCells[i]];
+            }
+
+            st.enemies.forEach((def, i) => {
+                const cell = emptyCells[i % emptyCells.length] || { c: COLS - 2, r: ROWS - 2 };
+                const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+                enemies.push({
+                    x: cell.c * TILE + TILE / 2,
+                    y: cell.r * TILE + TILE / 2,
+                    type: def.type,
+                    speed: def.speed,
+                    dir: dirs[Math.floor(Math.random() * dirs.length)],
+                    color: ENEMY_INFO[def.type].color,
+                    points: ENEMY_INFO[def.type].points,
+                    turnTimer: 40 + Math.floor(Math.random() * 50)
+                });
+            });
+
+            resetPlayerPos();
+            updateHUD();
+            showBanner(`FASE ${st.num} DE ${TOTAL_STAGES}`, st.name.toUpperCase());
+        }
+
+        function resetPlayerPos() {
+            player.x = TILE + TILE / 2;
+            player.y = TILE + TILE / 2;
+            player.invulnTimer = 120; // 2s de invulnerabilidade ao nascer
+            player.alive = true;
+            player.respawnTimer = 0;
+        }
+
+        function updateHUD() {
+            if (score > highScore) {
+                highScore = score;
+                localStorage.setItem('bomberman_neon_highscore', highScore);
+            }
+            hudScoreEl.textContent = score;
+            hudHighScoreEl.textContent = highScore;
+            hudStageEl.textContent = `${stageIdx + 1}/${TOTAL_STAGES}`;
+            hudLivesEl.textContent = `${Math.max(0, lives)}♥`;
+            hudEnemiesEl.textContent = enemies.length;
+            statBombsEl.textContent = player.maxBombs;
+            statRangeEl.textContent = player.bombRange;
+        }
+
+        function showBanner(sub, title, dur = 1500) {
+            bannerSub.textContent = sub;
+            bannerTitle.textContent = title;
+            stageBanner.classList.remove('opacity-0');
+            setTimeout(() => stageBanner.classList.add('opacity-0'), dur);
+        }
+
+        function createParticles(x, y, color, count = 14) {
+            for (let i = 0; i < count; i++) {
+                const a = Math.random() * Math.PI * 2;
+                const s = Math.random() * 3.5 + 0.8;
+                particles.push({
+                    x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+                    size: Math.random() * 3.5 + 1.5, color, life: 1, decay: 0.03 + Math.random() * 0.02
+                });
+            }
+        }
+
+        function addFloatingText(x, y, text, color) {
+            floatingTexts.push({ x, y, text, color, life: 1 });
+        }
+
+        // ==========================================
+        // FLUXO DO JOGO
+        // ==========================================
+        function startNewGame() {
+            sounds.init();
+            score = 0;
+            lives = 3;
+            stageIdx = 0;
+            player.maxBombs = 1;
+            player.bombRange = 2;
+            player.speed = 2.35;
+
+            isRunning = true;
+            isPaused = false;
+            overlay.classList.add('opacity-0', 'pointer-events-none');
+            summaryBox.classList.add('hidden');
+            powerupLegend.classList.remove('hidden');
+            pauseBtn.disabled = false;
+            pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+
+            buildStage(0);
+        }
+
+        function togglePause() {
+            if (!isRunning || stageClearPending) return;
+            isPaused = !isPaused;
+            if (isPaused) {
+                overlayTitle.textContent = 'PAUSADO';
+                overlayTitle.className = 'arcade-font text-base sm:text-xl text-[#ffee00] mb-2 neon-text-yellow';
+                overlaySubtitle.textContent = 'Pressione P ou clique em Continuar para retomar.';
+                summaryBox.classList.add('hidden');
+                powerupLegend.classList.remove('hidden');
+                startBtn.innerHTML = '<i class="fa-solid fa-play"></i> CONTINUAR';
+                overlay.classList.remove('opacity-0', 'pointer-events-none');
+                pauseBtn.innerHTML = '<i class="fa-solid fa-play"></i> Continuar';
+            } else {
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                pauseBtn.innerHTML = '<i class="fa-solid fa-pause"></i> Pausar';
+            }
+        }
+
+        function handleStageClear() {
+            stageClearPending = true;
+            pauseBtn.disabled = true;
+            // Bônus cresce nas fases avançadas (500 nas fases 1-5, +100 por fase a partir da 6)
+            const bonus = 500 + Math.max(0, stageIdx - 4) * 100;
+            score += bonus;
+            // Vida extra ao concluir a metade da jornada (fase 5)
+            const extraLife = stageIdx === 4;
+            if (extraLife) lives++;
+            updateHUD();
+            sounds.playVictory();
+
+            sumStageEl.textContent = `${stageIdx + 1}/${TOTAL_STAGES}`;
+            sumBonusEl.textContent = `+${bonus}`;
+            sumTotalEl.textContent = score;
+            summaryBox.classList.remove('hidden');
+            powerupLegend.classList.add('hidden');
+
+            if (stageIdx === STAGES.length - 1) {
+                isRunning = false;
+                overlayTitle.textContent = 'VITÓRIA SUPREMA!';
+                overlayTitle.className = 'arcade-font text-base sm:text-xl text-[#ffee00] mb-2 neon-text-yellow';
+                overlaySubtitle.textContent = `Você detonou todas as ${TOTAL_STAGES} fases do Bomberman Neon!`;
+                startBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> JOGAR NOVAMENTE';
+            } else {
+                overlayTitle.textContent = `FASE ${stageIdx + 1} CONCLUÍDA!`;
+                overlayTitle.className = 'arcade-font text-base sm:text-xl text-[#00e5ff] mb-2 neon-text-cyan';
+                overlaySubtitle.textContent = `Próxima fase: ${STAGES[stageIdx + 1].name}` +
+                    (extraLife ? ' — Metade do caminho! +1 VIDA ♥' : '') +
+                    (stageIdx === 4 ? ' — Cuidado com o novo inimigo laranja: ele atravessa blocos e te persegue!' : '');
+                startBtn.innerHTML = `<i class="fa-solid fa-forward"></i> IR PARA FASE ${stageIdx + 2}`;
+            }
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function triggerGameOver() {
+            isRunning = false;
+            pauseBtn.disabled = true;
+            sounds.playDeath();
+            overlayTitle.textContent = 'FIM DE JOGO';
+            overlayTitle.className = 'arcade-font text-base sm:text-xl text-[#ff0055] mb-2 neon-text-pink';
+            overlaySubtitle.innerHTML = `Suas vidas acabaram!<br><span class="text-[#ffee00] font-bold text-base mt-2 inline-block">Pontuação: ${score}</span>`;
+            summaryBox.classList.add('hidden');
+            powerupLegend.classList.remove('hidden');
+            startBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> TENTAR NOVAMENTE';
+            overlay.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        // ==========================================
+        // MECÂNICA DE BOMBAS E EXPLOSÕES
+        // ==========================================
+        function placeBomb() {
+            if (!isRunning || isPaused || !player.alive || stageClearPending) return;
+            if (bombs.length >= player.maxBombs) return;
+
+            const col = Math.floor(player.x / TILE);
+            const row = Math.floor(player.y / TILE);
+            if (bombs.some(b => b.col === col && b.row === row)) return;
+
+            bombs.push({
+                col, row,
+                timer: 135, // ~2.25s até explodir
+                range: player.bombRange,
+                playerInside: true // Permite sair da bomba logo após colocá-la
+            });
+            sounds.playPlaceBomb();
+        }
+
+        function detonateBomb(bomb) {
+            sounds.playExplosion();
+            screenShake = 8;
+
+            const addFlame = (c, r) => {
+                flames.push({ col: c, row: r, timer: 28 });
+                createParticles(c * TILE + TILE / 2, r * TILE + TILE / 2, '#ff0055', 6);
+            };
+
+            addFlame(bomb.col, bomb.row);
+
+            const dirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+            dirs.forEach(d => {
+                for (let step = 1; step <= bomb.range; step++) {
+                    const nc = bomb.col + d.x * step;
+                    const nr = bomb.row + d.y * step;
+                    if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) break;
+                    if (grid[nr][nc] === CELL.SOLID) break;
+
+                    // Reação em cadeia se atingir outra bomba
+                    const otherIdx = bombs.findIndex(b => b.col === nc && b.row === nr);
+                    if (otherIdx !== -1) {
+                        const other = bombs.splice(otherIdx, 1)[0];
+                        detonateBomb(other);
+                    }
+
+                    addFlame(nc, nr);
+
+                    if (grid[nr][nc] === CELL.BRICK) {
+                        grid[nr][nc] = CELL.EMPTY;
+                        score += 10;
+                        // Revela portal ou power-up se estavam escondidos aqui
+                        if (portal.col === nc && portal.row === nr) portal.revealed = true;
+                        powerups.forEach(pu => {
+                            if (pu.col === nc && pu.row === nr) pu.revealed = true;
+                        });
+                        updateHUD();
+                        break; // Explosão para ao quebrar o bloco
+                    }
+                }
+            });
+        }
+
+        // ==========================================
+        // ATUALIZAÇÃO (60 FPS)
+        // ==========================================
+        function isCellBlockedForPlayer(c, r) {
+            if (c < 0 || c >= COLS || r < 0 || r >= ROWS) return true;
+            if (grid[r][c] !== CELL.EMPTY) return true;
+            const b = bombs.find(bm => bm.col === c && bm.row === r);
+            if (b && !b.playerInside) return true;
+            return false;
+        }
+
+        function update() {
+            frameCount++;
+            if (screenShake > 0) screenShake *= 0.85;
+            if (screenShake < 0.3) screenShake = 0;
+
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx; p.y += p.vy; p.life -= p.decay;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y -= 0.7; ft.life -= 0.02;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            if (!isRunning || isPaused || stageClearPending) return;
+
+            // Jogador
+            if (!player.alive) {
+                player.respawnTimer--;
+                if (player.respawnTimer <= 0) {
+                    if (lives > 0) resetPlayerPos();
+                    else triggerGameOver();
+                }
+            } else {
+                if (player.invulnTimer > 0) player.invulnTimer--;
+
+                let dx = 0, dy = 0;
+                if (keys.left) dx -= 1;
+                if (keys.right) dx += 1;
+                if (keys.up) dy -= 1;
+                if (keys.down) dy += 1;
+
+                if (dx !== 0 || dy !== 0) {
+                    player.dir = { x: dx, y: dy };
+                    const stepX = dx * player.speed;
+                    const stepY = dy * player.speed;
+                    const r = 13;
+
+                    // Movimento horizontal com deslize de quina
+                    if (dx !== 0) {
+                        const nx = player.x + stepX;
+                        const topR = Math.floor((player.y - r) / TILE);
+                        const botR = Math.floor((player.y + r) / TILE);
+                        const checkC = Math.floor((nx + dx * r) / TILE);
+                        if (!isCellBlockedForPlayer(checkC, topR) && !isCellBlockedForPlayer(checkC, botR)) {
+                            player.x = nx;
+                        } else {
+                            // Alinha ao centro da linha livre mais próxima
+                            const centerRowY = Math.floor(player.y / TILE) * TILE + TILE / 2;
+                            if (!isCellBlockedForPlayer(checkC, Math.floor(player.y / TILE))) {
+                                player.y += Math.sign(centerRowY - player.y) * Math.min(Math.abs(centerRowY - player.y), player.speed);
+                            }
+                        }
+                    }
+
+                    // Movimento vertical com deslize de quina
+                    if (dy !== 0) {
+                        const ny = player.y + stepY;
+                        const leftC = Math.floor((player.x - r) / TILE);
+                        const rightC = Math.floor((player.x + r) / TILE);
+                        const checkR = Math.floor((ny + dy * r) / TILE);
+                        if (!isCellBlockedForPlayer(leftC, checkR) && !isCellBlockedForPlayer(rightC, checkR)) {
+                            player.y = ny;
+                        } else {
+                            const centerColX = Math.floor(player.x / TILE) * TILE + TILE / 2;
+                            if (!isCellBlockedForPlayer(Math.floor(player.x / TILE), checkR)) {
+                                player.x += Math.sign(centerColX - player.x) * Math.min(Math.abs(centerColX - player.x), player.speed);
+                            }
+                        }
+                    }
+                }
+
+                // Atualiza se o jogador saiu da bomba recém-colocada
+                const pc = Math.floor(player.x / TILE);
+                const pr = Math.floor(player.y / TILE);
+                bombs.forEach(b => {
+                    if (b.playerInside && (b.col !== pc || b.row !== pr)) b.playerInside = false;
+                });
+
+                // Coleta Power-ups
+                for (let i = powerups.length - 1; i >= 0; i--) {
+                    const pu = powerups[i];
+                    if (pu.revealed && pu.col === pc && pu.row === pr) {
+                        if (pu.type === 'bomb') {
+                            player.maxBombs = Math.min(5, player.maxBombs + 1);
+                            addFloatingText(player.x, player.y - 12, '+1 BOMBA', '#00e5ff');
+                        } else if (pu.type === 'flame') {
+                            player.bombRange = Math.min(6, player.bombRange + 1);
+                            addFloatingText(player.x, player.y - 12, '+1 ALCANCE', '#ff0055');
+                        } else if (pu.type === 'speed') {
+                            player.speed = Math.min(3.5, player.speed + 0.35);
+                            addFloatingText(player.x, player.y - 12, '+VELOCIDADE', '#ffee00');
+                        }
+                        score += 150;
+                        sounds.playPowerup();
+                        createParticles(player.x, player.y, '#00ff88', 16);
+                        powerups.splice(i, 1);
+                        updateHUD();
+                    }
+                }
+
+                // Entra no Portal após eliminar todos os inimigos
+                if (portal.revealed && enemies.length === 0 && portal.col === pc && portal.row === pr) {
+                    handleStageClear();
+                    return;
+                }
+            }
+
+            // Bombas
+            for (let i = bombs.length - 1; i >= 0; i--) {
+                bombs[i].timer--;
+                if (bombs[i].timer <= 0) {
+                    const b = bombs.splice(i, 1)[0];
+                    detonateBomb(b);
+                }
+            }
+
+            // Chamas
+            for (let i = flames.length - 1; i >= 0; i--) {
+                const fl = flames[i];
+                fl.timer--;
+
+                // Dano ao jogador
+                if (player.alive && player.invulnTimer === 0) {
+                    if (Math.floor(player.x / TILE) === fl.col && Math.floor(player.y / TILE) === fl.row) {
+                        killPlayer();
+                    }
+                }
+
+                // Dano aos inimigos
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const e = enemies[j];
+                    if (Math.floor(e.x / TILE) === fl.col && Math.floor(e.y / TILE) === fl.row) {
+                        score += e.points;
+                        sounds.playEnemyKill();
+                        createParticles(e.x, e.y, e.color, 18);
+                        addFloatingText(e.x, e.y - 8, `+${e.points}`, e.color);
+                        enemies.splice(j, 1);
+                        updateHUD();
+                    }
+                }
+
+                if (fl.timer <= 0) flames.splice(i, 1);
+            }
+
+            // Inimigos
+            const allDirs = [{ x: 1, y: 0 }, { x: -1, y: 0 }, { x: 0, y: 1 }, { x: 0, y: -1 }];
+            enemies.forEach(e => {
+                e.turnTimer--;
+                const nx = e.x + e.dir.x * e.speed;
+                const ny = e.y + e.dir.y * e.speed;
+                const nc = Math.floor((nx + e.dir.x * 14) / TILE);
+                const nr = Math.floor((ny + e.dir.y * 14) / TILE);
+
+                let blocked = false;
+                if (nc < 0 || nc >= COLS || nr < 0 || nr >= ROWS) blocked = true;
+                else if (grid[nr][nc] === CELL.SOLID) blocked = true;
+                else if (grid[nr][nc] === CELL.BRICK && !ENEMY_INFO[e.type].passBricks) blocked = true;
+                else if (bombs.some(b => b.col === nc && b.row === nr)) blocked = true;
+
+                if (blocked || (e.turnTimer <= 0 && Math.abs((e.x % TILE) - TILE / 2) < 3 && Math.abs((e.y % TILE) - TILE / 2) < 3)) {
+                    e.turnTimer = 45 + Math.floor(Math.random() * 55);
+                    if (ENEMY_INFO[e.type].chases && player.alive && Math.random() < (e.type === 'wraith' ? 0.45 : 0.6)) {
+                        const dx = player.x - e.x;
+                        const dy = player.y - e.y;
+                        e.dir = Math.abs(dx) > Math.abs(dy) ? { x: Math.sign(dx), y: 0 } : { x: 0, y: Math.sign(dy) };
+                    } else {
+                        e.dir = allDirs[Math.floor(Math.random() * allDirs.length)];
+                    }
+                } else {
+                    e.x = nx;
+                    e.y = ny;
+                }
+
+                // Colisão Inimigo vs Jogador
+                if (player.alive && player.invulnTimer === 0 && Math.hypot(e.x - player.x, e.y - player.y) < 26) {
+                    killPlayer();
+                }
+            });
+        }
+
+        function killPlayer() {
+            player.alive = false;
+            player.respawnTimer = 65;
+            lives--;
+            screenShake = 10;
+            sounds.playDeath();
+            createParticles(player.x, player.y, '#00ff88', 26);
+            updateHUD();
+        }
+
+        // ==========================================
+        // RENDERIZAÇÃO GRÁFICA (NEON ARCADE)
+        // ==========================================
+        function draw() {
+            ctx.save();
+            if (screenShake > 0) {
+                ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+            }
+
+            ctx.fillStyle = '#090d16';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Grade sutil
+            ctx.strokeStyle = 'rgba(0, 229, 255, 0.04)';
+            ctx.lineWidth = 1;
+            for (let c = 0; c <= COLS; c++) {
+                ctx.beginPath(); ctx.moveTo(c * TILE, 0); ctx.lineTo(c * TILE, canvas.height); ctx.stroke();
+            }
+            for (let r = 0; r <= ROWS; r++) {
+                ctx.beginPath(); ctx.moveTo(0, r * TILE); ctx.lineTo(canvas.width, r * TILE); ctx.stroke();
+            }
+
+            // Portal de Saída
+            if (portal.revealed) {
+                const px = portal.col * TILE + TILE / 2;
+                const py = portal.row * TILE + TILE / 2;
+                const open = enemies.length === 0;
+                ctx.save();
+                ctx.strokeStyle = open ? '#00ff88' : '#b829ff';
+                ctx.shadowColor = open ? '#00ff88' : '#b829ff';
+                ctx.shadowBlur = open ? 18 : 10;
+                ctx.lineWidth = 3;
+                ctx.beginPath();
+                ctx.arc(px, py, 14 + Math.sin(frameCount * 0.14) * 2.5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.fillStyle = open ? 'rgba(0,255,136,0.28)' : 'rgba(184,41,255,0.18)';
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Power-ups revelados
+            powerups.forEach(pu => {
+                if (!pu.revealed) return;
+                const px = pu.col * TILE + TILE / 2;
+                const py = pu.row * TILE + TILE / 2 + Math.sin(frameCount * 0.14) * 2;
+                const color = pu.type === 'bomb' ? '#00e5ff' : (pu.type === 'flame' ? '#ff0055' : '#ffee00');
+                const icon = pu.type === 'bomb' ? '💣' : (pu.type === 'flame' ? '🔥' : '⚡');
+                ctx.save();
+                ctx.fillStyle = '#090d16';
+                ctx.strokeStyle = color;
+                ctx.shadowColor = color;
+                ctx.shadowBlur = 12;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.roundRect(px - 14, py - 14, 28, 28, 6);
+                ctx.fill(); ctx.stroke();
+                ctx.font = '15px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(icon, px, py + 1);
+                ctx.restore();
+            });
+
+            // Blocos da Arena
+            for (let r = 0; r < ROWS; r++) {
+                for (let c = 0; c < COLS; c++) {
+                    const x = c * TILE, y = r * TILE;
+                    if (grid[r][c] === CELL.SOLID) {
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(0, 229, 255, 0.14)';
+                        ctx.strokeStyle = '#00e5ff';
+                        ctx.shadowColor = '#00e5ff';
+                        ctx.shadowBlur = 6;
+                        ctx.lineWidth = 1.8;
+                        ctx.beginPath();
+                        ctx.roundRect(x + 2, y + 2, TILE - 4, TILE - 4, 5);
+                        ctx.fill(); ctx.stroke();
+                        ctx.restore();
+                    } else if (grid[r][c] === CELL.BRICK) {
+                        ctx.save();
+                        ctx.fillStyle = 'rgba(255, 107, 53, 0.25)';
+                        ctx.strokeStyle = '#ff6b35';
+                        ctx.shadowColor = '#ff6b35';
+                        ctx.shadowBlur = 5;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.roundRect(x + 3, y + 3, TILE - 6, TILE - 6, 4);
+                        ctx.fill(); ctx.stroke();
+                        ctx.beginPath();
+                        ctx.moveTo(x + 3, y + TILE / 2);
+                        ctx.lineTo(x + TILE - 3, y + TILE / 2);
+                        ctx.stroke();
+                        ctx.restore();
+                    }
+                }
+            }
+
+            // Bombas
+            bombs.forEach(b => {
+                const bx = b.col * TILE + TILE / 2;
+                const by = b.row * TILE + TILE / 2;
+                const pulse = Math.sin(frameCount * (b.timer < 45 ? 0.5 : 0.2)) * 2.5;
+                ctx.save();
+                ctx.fillStyle = b.timer < 45 && frameCount % 8 < 4 ? '#ff0055' : '#0f172a';
+                ctx.strokeStyle = '#00e5ff';
+                ctx.shadowColor = '#ff0055';
+                ctx.shadowBlur = 14;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(bx, by, 14 + pulse, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+                ctx.fillStyle = '#ffee00';
+                ctx.beginPath();
+                ctx.arc(bx + 5, by - 12 - pulse * 0.5, 4, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Chamas da Explosão
+            flames.forEach(fl => {
+                const fx = fl.col * TILE + 3;
+                const fy = fl.row * TILE + 3;
+                const alpha = Math.min(1, fl.timer / 18);
+                ctx.save();
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = '#ff0055';
+                ctx.shadowColor = '#ff0055';
+                ctx.shadowBlur = 18;
+                ctx.beginPath();
+                ctx.roundRect(fx, fy, TILE - 6, TILE - 6, 8);
+                ctx.fill();
+                ctx.fillStyle = '#ffee00';
+                ctx.beginPath();
+                ctx.roundRect(fx + 8, fy + 8, TILE - 22, TILE - 22, 5);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Inimigos
+            enemies.forEach(e => {
+                ctx.save();
+                ctx.fillStyle = e.color;
+                ctx.shadowColor = e.color;
+                ctx.shadowBlur = 12;
+                ctx.beginPath();
+                ctx.arc(e.x, e.y, 14, Math.PI, 0);
+                ctx.lineTo(e.x + 14, e.y + 12);
+                ctx.lineTo(e.x - 14, e.y + 12);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = '#090d16';
+                ctx.beginPath();
+                ctx.arc(e.x - 5, e.y - 2, 3, 0, Math.PI * 2);
+                ctx.arc(e.x + 5, e.y - 2, 3, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            });
+
+            // Jogador
+            if (player.alive && !(player.invulnTimer > 0 && Math.floor(frameCount / 5) % 2 === 0)) {
+                ctx.save();
+                ctx.fillStyle = '#00ff88';
+                ctx.strokeStyle = '#ffffff';
+                ctx.shadowColor = '#00ff88';
+                ctx.shadowBlur = 14;
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, 14, 0, Math.PI * 2);
+                ctx.fill(); ctx.stroke();
+
+                // Visor
+                ctx.fillStyle = '#090d16';
+                ctx.beginPath();
+                ctx.roundRect(player.x - 8, player.y - 6, 16, 7, 3);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Partículas e Textos
+            particles.forEach(p => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+                ctx.restore();
+            });
+            floatingTexts.forEach(ft => {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = 'bold 11px "Press Start 2P", monospace';
+                ctx.fillStyle = ft.color;
+                ctx.textAlign = 'center';
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            });
+
+            ctx.restore();
+        }
+
+        function gameLoop() {
+            update();
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Controles de Teclado
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'p' || e.key === 'P') { if (isRunning) togglePause(); return; }
+            switch (e.key) {
+                case 'ArrowUp': case 'w': case 'W': if (isRunning) e.preventDefault(); keys.up = true; break;
+                case 'ArrowDown': case 's': case 'S': if (isRunning) e.preventDefault(); keys.down = true; break;
+                case 'ArrowLeft': case 'a': case 'A': if (isRunning) e.preventDefault(); keys.left = true; break;
+                case 'ArrowRight': case 'd': case 'D': if (isRunning) e.preventDefault(); keys.right = true; break;
+                case ' ': if (isRunning) e.preventDefault(); placeBomb(); break;
+            }
+        });
+        window.addEventListener('keyup', (e) => {
+            switch (e.key) {
+                case 'ArrowUp': case 'w': case 'W': keys.up = false; break;
+                case 'ArrowDown': case 's': case 'S': keys.down = false; break;
+                case 'ArrowLeft': case 'a': case 'A': keys.left = false; break;
+                case 'ArrowRight': case 'd': case 'D': keys.right = false; break;
+            }
+        });
+
+        // Controles Táteis
+        function bindHold(id, keyName) {
+            const btn = document.getElementById(id);
+            const on = (e) => { e.preventDefault(); sounds.init(); keys[keyName] = true; btn.classList.add('active'); };
+            const off = (e) => { e.preventDefault(); keys[keyName] = false; btn.classList.remove('active'); };
+            btn.addEventListener('touchstart', on, { passive: false });
+            btn.addEventListener('touchend', off, { passive: false });
+            btn.addEventListener('mousedown', on);
+            btn.addEventListener('mouseup', off);
+            btn.addEventListener('mouseleave', off);
+        }
+        bindHold('btnUp', 'up');
+        bindHold('btnDown', 'down');
+        bindHold('btnLeft', 'left');
+        bindHold('btnRight', 'right');
+
+        const btnBomb = document.getElementById('btnBomb');
+        btnBomb.addEventListener('touchstart', (e) => { e.preventDefault(); sounds.init(); placeBomb(); btnBomb.classList.add('active'); }, { passive: false });
+        btnBomb.addEventListener('touchend', () => btnBomb.classList.remove('active'));
+        btnBomb.addEventListener('mousedown', (e) => { e.preventDefault(); sounds.init(); placeBomb(); });
+
+        startBtn.addEventListener('click', () => {
+            if (isPaused) togglePause();
+            else if (stageClearPending && stageIdx < STAGES.length - 1) {
+                stageIdx++;
+                overlay.classList.add('opacity-0', 'pointer-events-none');
+                summaryBox.classList.add('hidden');
+                pauseBtn.disabled = false;
+                buildStage(stageIdx);
+            } else startNewGame();
+        });
+
+        pauseBtn.addEventListener('click', togglePause);
+        restartBtn.addEventListener('click', () => {
+            if (!isRunning) { startNewGame(); return; }
+            if (!confirmResetPending) {
+                confirmResetPending = true;
+                restartBtn.innerHTML = '<i class="fa-solid fa-check text-[#ffee00]"></i> Confirmar?';
+                setTimeout(() => {
+                    confirmResetPending = false;
+                    restartBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Reiniciar';
+                }, 2500);
+            } else {
+                confirmResetPending = false;
+                restartBtn.innerHTML = '<i class="fa-solid fa-rotate-right"></i> Reiniciar';
+                startNewGame();
+            }
+        });
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            soundStatus.textContent = soundEnabled ? 'LIGADO' : 'DESLIGADO';
+            soundIcon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+            quickSoundIcon.className = soundEnabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        }
+        soundToggle.addEventListener('click', toggleSound);
+        quickSoundBtn.addEventListener('click', toggleSound);
+
+        buildStage(0);
+        requestAnimationFrame(gameLoop);
+    </script>
+</body>
+</html>
