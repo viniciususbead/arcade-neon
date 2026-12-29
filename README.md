@@ -2,6 +2,8 @@
 
 Sete jogos clássicos de arcade refeitos em JavaScript e Canvas, com visual neon. Rodam direto no navegador, no computador ou no celular.
 
+**[Jogar agora](https://viniciususbead.github.io/arcade-neon/)**
+
 ![Menu com os sete jogos](img/menu.png)
 
 ## Jogos
